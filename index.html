@@ -257,7 +257,14 @@ function log(type, data){
 
 /* ---------- голос: синтез и подсветка слов ---------- */
 const TTS = 'speechSynthesis' in window;
-let speakTimer = null, speakRun = 0;
+let speakTimer = null, speakRun = 0, ruVoice = null, keepU = null, warned = false;
+function pickVoice(){ if(!TTS) return; const vs = speechSynthesis.getVoices(); ruVoice = vs.find(v=>/^ru[-_]RU/i.test(v.lang)) || vs.find(v=>/^ru/i.test(v.lang)) || null; }
+if(TTS){ pickVoice(); try{ speechSynthesis.addEventListener('voiceschanged', pickVoice); }catch(e){ speechSynthesis.onvoiceschanged = pickVoice; } }
+/* телефоны разрешают звук только после касания: «будим» синтезатор первым касанием */
+let ttsUnlocked = false;
+function unlockTTS(){ if(!TTS || ttsUnlocked) return; ttsUnlocked = true; try{ const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }catch(e){} }
+document.addEventListener('touchstart', unlockTTS, {once:true, passive:true});
+document.addEventListener('click', unlockTTS, {once:true});
 function words(text){ return text.split(/(\s+)/).map(p => /\S/.test(p) ? '<span class="w">'+p.replace(/</g,'&lt;')+'</span>' : p).join(''); }
 function stopSpeak(){
   speakRun++; clearInterval(speakTimer);
@@ -280,13 +287,17 @@ function speak(text, el, asked, done){
   timed();
   if(!TTS){ return; }
   const u = new SpeechSynthesisUtterance(say); u.lang='ru-RU'; u.rate=0.92;
-  const v = speechSynthesis.getVoices().find(v=>/^ru/i.test(v.lang)); if(v) u.voice = v;
   u.onboundary = e => {
     if(run!==speakRun || e.name!=='word' || !spans.length) return;
     bounded = true; mark(Math.min(spans.length-1, Math.floor(e.charIndex/Math.max(1,say.length)*spans.length)));
   };
-  u.onend = finish;
-  speechSynthesis.speak(u);
+  u.onend = finish; u.onerror = finish;
+  if(!ruVoice) pickVoice();
+  if(ruVoice){ u.voice = ruVoice; u.lang = ruVoice.lang; }
+  else if(!warned){ warned = true; toast('Если голоса нет: в настройках телефона скачайте русский голос (Синтез речи)'); }
+  keepU = u;                                    /* иначе Android может «потерять» фразу */
+  /* на Android после cancel() сразу speak() молчит — даём паузу */
+  setTimeout(()=>{ if(run!==speakRun) return; try{ speechSynthesis.resume(); }catch(e){} speechSynthesis.speak(u); }, 120);
 }
 
 /* ---------- голос: распознавание ---------- */
