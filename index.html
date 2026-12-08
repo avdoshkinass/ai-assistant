@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Прототип ИИ-ассистента 60+ (учебный)</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--red:#ef3124;--ink:#1c1c1f;--mut:#6d7079;--bg:#f2f3f5;--card:#fff;--line:#e4e5ea;--ok:#17884a;--z:1}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#e6e7eb;color:var(--ink);font-size:14px;line-height:1.4}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
+.wrap{display:grid;grid-template-columns:minmax(230px,300px) 420px minmax(280px,420px);gap:18px;justify-content:center;height:100vh;padding:14px}
+.panel{background:#fff;border-radius:18px;padding:16px;overflow:auto;min-height:0}
+.panel h1{font-size:18px;line-height:1.2}
+.panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:18px 0 8px}
+.tag{display:inline-block;background:#fff3cd;border-radius:8px;padding:4px 8px;font-size:12px;margin-top:8px}
+.btn{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:var(--bg);margin-bottom:6px;font-weight:600}
+.btn small{display:block;font-weight:400;color:var(--mut)}
+.btn:hover{background:#e8e9ed}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:6px 11px;border-radius:99px;background:var(--bg);font-weight:600}
+.chip.on{background:var(--ink);color:#fff}
+/* phone: всегда 390×844, целиком масштабируется под окно */
+.stage{position:relative;min-height:0;min-width:0;overflow:hidden}
+.phone{position:absolute;left:50%;top:50%;width:390px;height:844px;transform:translate(-50%,-50%) scale(var(--k,1));background:#101012;border-radius:62px;padding:11px;box-shadow:0 0 0 2px #55565c,0 0 0 4px #1b1b1e}
+.hw{position:absolute;width:4px;background:#45464c;border-radius:3px}
+.h1{left:-7px;top:150px;height:32px}.h2{left:-7px;top:205px;height:62px}.h3{left:-7px;top:280px;height:62px}.h4{right:-7px;top:230px;height:96px}
+.screen{position:relative;overflow-wrap:break-word;height:100%;border-radius:51px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;font-size:calc(15px * var(--z))}
+.status{flex:none;height:46px;display:flex;align-items:center;justify-content:space-between;padding:4px 28px 0;font-size:15px;background:var(--bg)}
+.island{position:absolute;left:50%;top:11px;width:112px;height:32px;margin-left:-56px;border-radius:20px;background:#000}
+.sys{display:flex;align-items:flex-end;gap:2px}.sys i{width:3px;background:#111;height:5px;border-radius:1px}.sys i:nth-child(2){height:7px}.sys i:nth-child(3){height:9px}.sys i:nth-child(4){height:11px}
+.sys em{width:23px;height:11px;border-radius:3px;background:#111;margin-left:5px}
+.homebar{position:absolute;left:50%;bottom:7px;width:130px;height:5px;margin-left:-65px;border-radius:3px;background:#111;z-index:60;pointer-events:none}
+.demo{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff3cd;text-align:center;font-size:11px;padding:7px 10px 5px;flex:none}
+.top{display:flex;align-items:center;gap:8px;padding:8px 14px;flex:none}
+.top h3{font-size:min(1.35em,22px);flex:1;line-height:1.15;min-width:0}
+.back,.zoom{flex:none;min-width:40px;height:40px;border-radius:12px;background:#fff;font-weight:800;font-size:17px}
+.view{flex:1;overflow:auto;padding:4px 14px 90px;position:relative;scroll-behavior:auto}
+.card{background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px}
+.card.red{background:var(--red);color:#fff}
+.card.dark{background:var(--ink);color:#fff}
+.mut{color:var(--mut);font-size:.88em}
+.card.red .mut,.card.dark .mut{color:rgba(255,255,255,.8)}
+.big{font-size:1.9em;font-weight:800;white-space:nowrap}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.tile{background:#fff;border-radius:18px;padding:14px 6px;font-weight:700;text-align:center;overflow-wrap:anywhere}
+.tile i{display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin:0 auto 6px;border-radius:50%;background:#fdeae8;color:var(--red);font-style:normal;font-size:20px}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;width:100%;text-align:left;background:#fff;border-radius:16px;padding:14px;margin-bottom:8px;font-weight:700;border:3px solid transparent}
+.row.reading{border-color:var(--red);background:#fff6f5}
+.plus{color:var(--ok)}
+.pri,.sec{display:block;width:100%;border-radius:14px;padding:14px;font-weight:800;margin-top:8px;text-align:center}
+.pri{background:var(--red);color:#fff}
+.sec{background:#e9eaee}
+.link{display:block;margin:10px auto 0;color:var(--mut);text-decoration:underline;font-size:.9em}
+.field{background:#fff;border-radius:14px;padding:10px 14px;margin-bottom:8px}
+.field input{border:0;width:100%;font-size:1.25em;font-weight:700;background:transparent}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(5,1fr);align-items:end;background:#fff;border-top:1px solid var(--line);padding:6px 4px 20px}
+.tabs button{font-size:11px;color:var(--mut);font-weight:600}
+.tabs button b{display:block;font-size:19px}
+.tabs button.on{color:var(--red)}
+.ask{position:absolute;left:14px;right:14px;bottom:66px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--red);color:#fff;border-radius:99px;padding:13px;font-weight:800;font-size:17px;box-shadow:0 8px 20px rgba(239,49,36,.35);z-index:5}
+.wave{display:inline-flex;align-items:center;gap:2px;height:18px;flex:none}
+.wave s{width:3px;background:currentColor;border-radius:2px;height:8px;text-decoration:none}
+.wave s:nth-child(2),.wave s:nth-child(4){height:14px}.wave s:nth-child(3){height:18px}
+.listening .wave s,.speaking .wave s{animation:w .7s infinite alternate ease-in-out}
+.listening .wave s:nth-child(even){animation-delay:.25s}
+@keyframes w{to{height:4px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+/* chat */
+.msg{max-width:88%;padding:11px 13px;border-radius:18px;margin-bottom:8px;background:#fff;width:fit-content;white-space:pre-line}
+.msg.me{margin-left:auto;background:var(--ink);color:#fff}
+.msg .acts{display:flex;flex-direction:column;gap:6px;margin-top:8px;white-space:normal}
+.msg .acts button{background:#fdeae8;color:#b3180d;border-radius:10px;padding:9px;font-weight:700}
+.composer{position:absolute;left:0;right:0;bottom:70px;display:flex;gap:6px;padding:8px 12px;background:var(--bg);z-index:5}
+.composer input{flex:1;min-width:0;border:1px solid var(--line);border-radius:99px;padding:11px 14px;font-size:15px;background:#fff}
+.composer button{width:44px;height:44px;border-radius:50%;background:var(--red);color:#fff;flex:none;display:flex;align-items:center;justify-content:center;font-weight:800}
+/* words highlight */
+.w.hl{background:#ffe14d;color:#111;border-radius:4px;box-shadow:0 0 0 2px #ffe14d}
+/* guide */
+.shade{position:absolute;background:rgba(15,15,18,.66);z-index:20}
+.ring{position:absolute;z-index:21;border:4px solid var(--red);border-radius:20px;pointer-events:none;box-shadow:0 0 0 3px #fff;animation:p 1s infinite alternate}
+@keyframes p{to{box-shadow:0 0 0 9px rgba(255,255,255,.35)}}
+.bubble{position:absolute;left:12px;right:12px;z-index:22;background:#fff;border-radius:18px;padding:13px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-height:46%;overflow:auto}
+.bubble .who{display:flex;align-items:center;gap:7px;color:var(--red);font-weight:800;margin-bottom:5px;font-size:.88em}
+.bubble .acts{display:flex;gap:8px;margin-top:9px}
+.bubble .acts button{flex:1;background:var(--bg);border-radius:10px;padding:8px;font-weight:700}
+.sheetbg{position:absolute;inset:0;background:rgba(15,15,18,.6);z-index:30;display:flex;align-items:flex-end}
+.sheet{background:#fff;border-radius:26px 26px 0 0;padding:20px 18px;width:100%;max-height:94%;overflow:auto}
+.sheet h3{font-size:1.35em;line-height:1.2;margin:6px 0 10px}
+.heard{min-height:2.8em;font-size:1.2em;font-weight:700;margin:10px 0}
+.call{position:absolute;inset:0;background:#1c1c1f;color:#fff;z-index:40;display:flex;flex-direction:column;justify-content:space-between;padding:30px 20px;text-align:center;overflow:auto}
+.call .note{background:#fff;color:var(--ink);border-radius:18px;padding:13px;text-align:left}
+.toast{position:absolute;left:14px;right:14px;bottom:132px;z-index:50;background:var(--ink);color:#fff;border-radius:14px;padding:11px 13px;font-size:.92em}
+.sw{display:flex;gap:10px;align-items:flex-start;background:#fff;border-radius:14px;padding:12px;margin-bottom:8px}
+.sw input{width:22px;height:22px;accent-color:var(--red);flex:none}
+.steps{display:flex;gap:4px;margin-bottom:10px}.steps i{flex:1;height:5px;border-radius:3px;background:#d8d9de}.steps i.on{background:var(--red)}
+/* right panel */
+.rtabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.impl h3{font-size:15px;margin-bottom:8px}
+.impl dt{font-weight:800;margin-top:10px;font-size:12px;text-transform:uppercase;color:var(--mut)}
+.impl dd{margin-top:2px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:var(--bg);border-radius:12px;padding:10px}.kpi b{display:block;font-size:22px}
+.bar{margin-bottom:7px}.bar div{display:flex;justify-content:space-between;gap:8px}.bar i{display:block;height:7px;background:var(--red);border-radius:4px;margin-top:3px}
+table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left;vertical-align:top}
+.mini{display:none;flex:none;background:var(--ink);color:#fff;border-radius:99px;padding:5px 10px;font-weight:700;font-size:11px}
+.zoom{position:relative;z-index:23}
+@media (min-width:1081px){[data-act=drawer]{display:none}}
+#memoPrint{display:none}
+@media (max-width:1080px){
+  .wrap{grid-template-columns:minmax(0,1fr);position:relative}
+  .side{display:none;position:fixed;inset:10px;z-index:100;box-shadow:0 10px 60px rgba(0,0,0,.4)}
+  body.open-left #left,body.open-right #right{display:block}
+  .mini{display:block}
+}
+/* на настоящем телефоне прототип занимает весь экран, без нарисованного корпуса */
+@media (max-width:500px) and (pointer:coarse){
+  .wrap{display:block;padding:0;height:100dvh}
+  .stage{height:100dvh}
+  .phone{position:static;transform:none;width:100%;height:100dvh;padding:0;border-radius:0;box-shadow:none}
+  .screen{border-radius:0}.status,.homebar,.hw{display:none}
+}
+@media print{
+  body{background:#fff}.wrap{display:none!important}
+  #memoPrint{display:block;font-size:22pt;line-height:1.35;padding:10mm}
+  #memoPrint h1{font-size:34pt;color:var(--red);margin-bottom:8mm}
+  #memoPrint li{margin:0 0 4mm 10mm}
+  #memoPrint .imp{border:3px solid var(--red);padding:5mm;margin:6mm 0}
+}
+
+button{transition:transform .08s,filter .08s}button:active{transform:scale(.96);filter:brightness(.94)}
+.tabs .mic{display:flex;flex-direction:column;align-items:center;color:var(--red);margin-top:-26px}
+.tabs .mic b{display:flex;align-items:center;justify-content:center;width:60px;height:60px;border-radius:50%;background:var(--red);color:#fff;border:4px solid #fff;box-shadow:0 6px 16px rgba(239,49,36,.4)}
+.view{padding-bottom:24px}
+.ico{flex:none;position:relative;min-width:40px;height:40px;border-radius:50%;background:#fff;font-weight:800;font-size:14px;z-index:23}
+.ico.dot::after{content:"";position:absolute;right:6px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--red)}
+.stories{display:flex;gap:8px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+.story{flex:none;width:6.2em;height:6.2em;border-radius:18px;padding:8px;text-align:left;font-size:.82em;font-weight:800;line-height:1.15;display:flex;align-items:flex-end;background:#fff;border:3px solid var(--red)}
+.story.seen{border-color:var(--line)}
+.bank{position:relative;display:block;width:100%;text-align:left;border-radius:20px;padding:16px;margin-bottom:10px;color:#fff;background:linear-gradient(135deg,#ef3124,#b3170d)}
+.bank .mut{color:rgba(255,255,255,.85)}
+.balrow{position:relative}.eye{position:absolute;right:12px;top:12px;border-radius:99px;background:rgba(255,255,255,.22);color:#fff;padding:5px 11px;font-size:.8em;font-weight:700}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.quick button{background:#fff;border-radius:16px;padding:10px 2px;font-weight:700;font-size:.82em}
+.quick i{display:block;font-style:normal;font-size:1.5em;color:var(--red)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pair .sec,.pair .pri{padding:11px 4px}
+.progress{height:12px;border-radius:6px;background:#e9eaee;margin:8px 0;overflow:hidden}.progress i{display:block;height:100%;background:var(--red)}
+.storyview{position:absolute;inset:0;z-index:45;background:linear-gradient(160deg,#ef3124,#8f120b);color:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:56px 22px 36px}
+.storyview h2{font-size:1.8em;line-height:1.15;margin-bottom:14px}.storyview p{font-size:1.2em}
+
+/* чат: поле ввода стоит в потоке над меню, кнопка голоса в меню не выступает */
+.composer{position:static;flex:none}
+.tabs.flat .mic{margin-top:0}.tabs.flat .mic b{width:26px;height:26px;border:0;box-shadow:none}.tabs.flat .mic .wave{transform:scale(.7)}
+.view{scrollbar-width:none}.view::-webkit-scrollbar{display:none}
+/* круглая кнопка голоса рисуется поверх прокручиваемой части, а не обрезается ею */
+.tabs{position:relative;z-index:6}
+.balrow .bank>.mut:first-child{padding-right:6.5em}
+
+.msg .acts button.say,.bubble .acts button.say{background:var(--red);color:#fff}
+.msg .acts button.say{order:-1}
+
+.credit{position:fixed;left:0;right:0;bottom:0;height:20px;line-height:20px;text-align:center;font-size:11px;color:#9a9da6;background:transparent;z-index:1;pointer-events:none}
+.credit a{color:inherit;text-decoration:none;pointer-events:auto}
+.wrap{height:calc(100vh - 20px)!important}
+@media (pointer:coarse),(max-width:500px){.wrap{height:calc(100dvh - 20px)!important}.stage{height:calc(100dvh - 20px)!important}.credit{background:#fff}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="panel side" id="left" aria-label="Пульт демонстрации"></aside>
+  <main class="stage">
+    <div class="phone" id="phone"><i class="hw h1"></i><i class="hw h2"></i><i class="hw h3"></i><i class="hw h4"></i><div class="screen" id="screen">
+      <div class="status" aria-hidden="true"><b>9:41</b><span class="island"></span><span class="sys"><i></i><i></i><i></i><i></i><em></em></span></div>
+      <div class="demo"><button class="mini" data-act="drawer" data-arg="left" aria-label="Пульт демонстрации">☰ Пульт</button><span>Учебный прототип · не приложение банка · данные вымышленные</span><button class="mini" data-act="drawer" data-arg="right" aria-label="Пояснения и аналитика">Инфо</button></div>
+      <div class="top" id="top"></div>
+      <div class="view" id="view"></div>
+      <div id="dock"></div>
+      <nav class="tabs" id="tabs"></nav>
+      <div id="layer"></div>
+      <div class="homebar" aria-hidden="true"></div>
+    </div></div>
+  </main>
+  <aside class="panel side" id="right" aria-label="Пояснения и аналитика"></aside>
+</div>
+<div id="memoPrint"></div>
+<footer class="credit">Разработка дашборда — Avdoshkina Svetlana · <a href="mailto:7740335@gmail.com">7740335@gmail.com</a></footer>
+<script>
+'use strict';
+/* ---------- состояние ---------- */
+const $ = s => document.querySelector(s);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('proto_ai_'+k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('proto_ai_'+k, JSON.stringify(v)); }catch(e){} }
+};
+const ZOOMS = [1, 1.15, 1.3, 1.45];
+const S = {
+  screen:'home', stack:[], mode:'60', zoom:1, voice:false, sayMoney:false, collect:true, hideSum:false,
+  guide:null, balance:24560, saved:3500, blocked:false, limit:'30 000', second:false, seen:[], bill:null, unread:true, chat:[], rtab:'impl', ctx:'home', transfer:{to:'',sum:''}, onb:0, test:null
+};
+let LOG = store.get('log', []);
+let RES = store.get('tests', []);
+const save = () => { store.set('log', LOG); store.set('tests', RES); };
+
+/* ---------- данные-образцы ---------- */
+const OPS = [
+  {id:'o1', t:'ЖКХ', s:'−3 450 ₽', say:'Это плата за свет и воду за октябрь: 3 450 ₽.'},
+  {id:'o2', t:'Аптека', s:'−870 ₽', say:'Покупка в аптеке: 870 ₽.'},
+  {id:'o3', t:'Мобильная связь', s:'−450 ₽', say:'Это плата за мобильный телефон: 450 ₽.'},
+  {id:'o4', t:'Пенсия', s:'+24 560 ₽', say:'Вам пришла пенсия: 24 560 ₽.', plus:true}
+];
+const TOPICS = {
+  zhkh:'Оплата ЖКХ', phone:'Мобильная связь', transfer:'Перевод денег', balance:'Баланс',
+  history:'Операции и списания', word:'Непонятное слово', pension:'Пенсия', safety:'Подозрительный звонок',
+  close:'Связь с близким', human:'Нужен сотрудник', card:'Проблема с картой', text:'Размер текста',
+  read:'Чтение вслух', savings:'Накопления', age:'Вопрос возрастного режима', unknown:'Не распознано'
+};
+const WORDS = {
+  'кэшбэк':'Кэшбэк — это часть денег, которую банк возвращает вам после покупки.',
+  'комисси':'Комиссия — это плата банку за операцию. Перед оплатой она всегда показана на экране.',
+  'реквизит':'Реквизиты — это данные, по которым находят получателя денег: номер счёта и название банка.',
+  'лицевой':'Лицевой счёт — это номер вашей квартиры у поставщика света или воды. Он есть в квитанции.',
+  'жку':'ЖКУ — это жилищно-коммунальные услуги: свет, вода, отопление, квартира.',
+  'накопительн':'Накопительный счёт — счёт, где банк начисляет проценты, а деньги можно снять в любой день.',
+  'вклад':'Вклад — деньги, положенные в банк на срок под проценты. Если забрать раньше, проценты обычно теряются.',
+  'код из смс':'Код из СМС — это ваша личная подпись. Его нельзя никому называть, даже сотруднику банка.',
+  'вторая рука':'Вторая рука — близкий человек, который подтверждает или отклоняет ваши рискованные операции.',
+  'дроппер':'Дроппер — человек, который за плату пропускает через свою карту чужие деньги. Это уголовно опасно.'
+};
+const MODES = {
+  '6':{name:'Дети 6–13', hello:'Привет! Я помогу разобраться с деньгами. Что хочешь узнать?', chips:['Задание на сегодня','Как накопить на самокат?','Куда ушли деньги?'],
+       card:['Задание на 2 минуты','Что нужнее: тетрадь или наклейки? Ответь в чате и получи звезду.'],
+       a:{task:'Задание дня: у тебя 100 ₽. Тетрадь стоит 60 ₽, наклейки 70 ₽. Что купить сначала и почему?', savings:'Копим на самокат: осталось 700 ₽. Могу предложить родителю откладывать понемногу каждую неделю.', history:'За неделю: перекус 240 ₽, игры 150 ₽. Эту сводку увидит и родитель.'}},
+  '14':{name:'Подростки 14–17', hello:'Привет! Разберём траты и цели.', chips:['Куда ушли деньги?','Кто такой дроппер?','Хочу копить на цель'],
+       card:['Траты за месяц','На фастфуд ушло 3 000 ₽. Разобрать подробнее?'],
+       a:{history:'За месяц: фастфуд 3 000 ₽, транспорт 900 ₽, игры 600 ₽.', savings:'Можно откладывать по 10% с покупки в копилку. Подключать или нет — решаете вы с родителем.', task:'Урок: если просят «принять и переслать» деньги за вознаграждение — это дропперство. Откажись и расскажи взрослым.'}},
+  '18':{name:'Молодёжь 18–24', hello:'Привет! Помогу дотянуть до следующего дохода.', chips:['Распредели стипендию','Куда ушли деньги?','Хочу отложить'],
+       card:['Пришла стипендия','Составить бюджет на месяц?'],
+       a:{budget:'Пример плана на месяц: обязательные траты 60%, свободные 30%, отложить 10%. Цифры можно поменять.', history:'За месяц: еда 7 200 ₽, транспорт 1 400 ₽, подписки 800 ₽.', savings:'Начните с 10%: накопительный счёт позволяет забрать деньги в любой день. Ставка может меняться.'}},
+  '25':{name:'Взрослые 25–59', hello:'Здравствуйте! Могу разобрать расходы, помочь с целью или с настройками для родителей.', chips:['Покажи расходы','Хочу накопить на цель','Как помочь родителям?'],
+       card:['Деньги лежат без движения','120 000 ₽ — третий месяц. Часть можно перевести на накопительный счёт, деньги останутся доступны.'],
+       a:{history:'За месяц: дом 28 000 ₽, продукты 24 000 ₽, транспорт 6 000 ₽.', savings:'Для цели подойдут накопительный счёт или вклад. Счёт — деньги доступны, вклад — срок и условия досрочного снятия.', parents:'Родителю можно настроить «вторую руку» и подключить режим 60+ в отделении или при доставке карты.'}},
+  '60':{name:'Пожилые 60+', hello:'Здравствуйте! Скажите или напишите, что хотите сделать. Я покажу, куда нажать.', chips:['Как оплатить свет?','Сколько у меня денег?','Что такое комиссия?','Позвонить дочери'],
+       card:['Пришла пенсия','24 560 ₽ уже на карте. Показать, как оплатить свет?'], a:{}}
+};
+
+/* ---------- сбор тем обращений ---------- */
+function mask(t){ return t.replace(/[\w.+-]+@[\w-]+\.\w+/g,'[почта]').replace(/\+?\d[\d\s()\-]{2,}\d/g,'[цифры скрыты]').replace(/\d{3,}/g,'[цифры скрыты]'); }
+function log(type, data){
+  if(!S.collect) return;
+  LOG.push(Object.assign({ts:new Date().toISOString(), type, mode:S.mode, zoom:Math.round(ZOOMS[S.zoom]*100)}, data));
+  if(LOG.length>500) LOG = LOG.slice(-500);
+  save(); if(S.rtab==='stat') renderRight();
+}
+
+/* ---------- голос: синтез и подсветка слов ---------- */
+const TTS = 'speechSynthesis' in window;
+let speakTimer = null, speakRun = 0;
+function words(text){ return text.split(/(\s+)/).map(p => /\S/.test(p) ? '<span class="w">'+p.replace(/</g,'&lt;')+'</span>' : p).join(''); }
+function stopSpeak(){
+  speakRun++; clearInterval(speakTimer);
+  if(TTS) speechSynthesis.cancel();
+  document.querySelectorAll('.w.hl').forEach(e=>e.classList.remove('hl'));
+  document.querySelectorAll('.row.reading').forEach(e=>e.classList.remove('reading'));
+}
+/* el — блок, в котором подсвечиваются слова; asked — пользователь сам попросил прочитать */
+function speak(text, el, asked, done){
+  stopSpeak(); const run = speakRun;
+  const spans = el ? [...el.querySelectorAll('.w')] : [];
+  let say = text;
+  if(!S.sayMoney && !asked) say = say.replace(/[+−-]?\d[\d\s]*₽/g,'сумма на экране');
+  say = say.replace(/₽/g,'рублей').replace(/[«»]/g,'');
+  const mark = i => { spans.forEach(s=>s.classList.remove('hl')); if(spans[i]) spans[i].classList.add('hl'); };
+  let i = 0, bounded = false;
+  const finish = () => { if(run!==speakRun) return; clearInterval(speakTimer); mark(-1); done && done(); };
+  const timed = () => { mark(0); speakTimer = setInterval(()=>{ if(bounded) return; i++; if(i>=spans.length){ clearInterval(speakTimer); if(!S.voice||!TTS) finish(); return; } mark(i); }, 380); };
+  if(!S.voice && !asked){ return; }           /* «только текст» */
+  timed();
+  if(!TTS){ return; }
+  const u = new SpeechSynthesisUtterance(say); u.lang='ru-RU'; u.rate=0.92;
+  const v = speechSynthesis.getVoices().find(v=>/^ru/i.test(v.lang)); if(v) u.voice = v;
+  u.onboundary = e => {
+    if(run!==speakRun || e.name!=='word' || !spans.length) return;
+    bounded = true; mark(Math.min(spans.length-1, Math.floor(e.charIndex/Math.max(1,say.length)*spans.length)));
+  };
+  u.onend = finish;
+  speechSynthesis.speak(u);
+}
+
+/* ---------- голос: распознавание ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+function listen(){
+  stopSpeak(); endGuide('перебит новым вопросом');
+  const chips = MODES[S.mode].chips;
+  sheet(`<div class="who" style="color:var(--red);font-weight:800">${wave()} ИИ-ассистент</div>
+    <h3 id="lt">Слушаю вас</h3><div class="heard" id="heard" aria-live="polite"></div>
+    <div class="mut">Не получается голосом? Нажмите на фразу:</div>
+    ${chips.map(c=>`<button class="sec" data-act="say" data-arg="${c}">«${c}»</button>`).join('')}
+    <button class="link" data-act="closeSheet">Закрыть</button>`, 'listening');
+  if(!SR){ $('#lt').textContent='Микрофон здесь не поддерживается'; $('#heard').textContent='Откройте файл в Chrome или Edge — или выберите фразу ниже.'; return; }
+  const fail = code => {
+    const m = {'not-allowed':'Нет доступа к микрофону. Разрешите его в адресной строке.','service-not-allowed':'Браузер запретил распознавание речи.','no-speech':'Ничего не услышала система. Нажмите кнопку ещё раз.','network':'Распознаванию нужен интернет.','audio-capture':'Микрофон не найден.'}[code] || 'Не получилось распознать речь.';
+    if($('#lt')){ $('#lt').textContent='Не расслышал'; $('#heard').textContent=m; $('#layer .sheet').parentElement.classList.remove('listening'); }
+  };
+  try{
+    rec = new SR(); rec.lang='ru-RU'; rec.interimResults=true; rec.maxAlternatives=1;
+    const mine = rec;
+    rec.onresult = e => {
+      if(mine!==rec) return;
+      const r = e.results[e.results.length-1];
+      if($('#heard')) $('#heard').textContent = r[0].transcript;
+      if(r.isFinal){ const t=r[0].transcript; closeSheet(); handle(t,'voice'); }
+    };
+    rec.onerror = e => { if(mine===rec && e.error!=='aborted') fail(e.error); };
+    rec.start();
+  }catch(e){ fail(); }
+}
+
+/* ---------- понимание запроса (в прототипе — правила по ключевым словам) ---------- */
+function classify(raw){
+  const t = raw.toLowerCase().replace(/ё/g,'е');
+  if(/^(стоп|хватит|замолчи)/.test(t)) return {cmd:'stop'};
+  if(/^(повтори|еще раз)/.test(t)) return {cmd:'repeat'};
+  if(/^(домой|на главную)/.test(t)) return {cmd:'home'};
+  if(/^назад/.test(t)) return {cmd:'back'};
+  if(/уменьш|помельче|слишком крупн/.test(t)) return {topic:'text', dir:-1};
+  if(/увелич|покрупнее|крупн|мелк|не вижу|плохо видно/.test(t)) return {topic:'text', dir:1};
+  if(/прочитай|прочти|вслух/.test(t)) return {topic:'read'};
+  const w = Object.keys(WORDS).find(k => t.includes(k));
+  if(w && /что так|что значит|кто так|непонят|объясни/.test(t)) return {topic:'word', word:w};
+  if(/(позвон|набери|свяжи).*(дочер|дочк|сыну|близк|внук|внучк|ольг)/.test(t)) return {topic:'close'};
+  if(/мошен|обман|звонили|звонят|безопасн\S* счет|код из смс|подозрит/.test(t)) return {topic:'safety'};
+  if(/оператор|сотрудник|живой|поддержк|человек/.test(t)) return {topic:'human'};
+  if(/(заблокир|потерял|украл|пропал).*карт|карт\S*.*(заблокир|потерял|пропал|не работает)/.test(t)) return {topic:'card'};
+  if(/задани|урок/.test(t)) return {topic:'age', key:'task'};
+  if(/стипенди|распредел|бюджет/.test(t)) return {topic:'age', key:'budget'};
+  if(/родител/.test(t) && S.mode==='25') return {topic:'age', key:'parents'};
+  if(/свет|электр|(^|\s)вод[ауые]|жкх|жку|коммунал|квартплат/.test(t)) return {topic:'zhkh'};
+  if(/мобильн|связь|пополнить телефон|положить на телефон/.test(t)) return {topic:'phone'};
+  if(/перевести|перевод|перевожу|отправить.*(деньг|внуч|дочер)|переведи/.test(t)) return {topic:'transfer'};
+  if(/накоп|вклад|копить|отложить/.test(t)) return {topic:'savings'};
+  if(/пенси/.test(t)) return {topic:'pension'};
+  if(/баланс|сколько.*(денег|на карте)|остаток/.test(t)) return {topic:'balance'};
+  if(/операц|списал|списани|куда ушл|истори|расход|трат/.test(t)) return {topic:'history'};
+  if(w) return {topic:'word', word:w};
+  return {topic:'unknown'};
+}
+let lastSaid = '';
+function handle(text, source){
+  const r = classify(text);
+  if(r.cmd){ if(r.cmd==='stop'){stopSpeak(); endGuide('остановлен голосом');} if(r.cmd==='repeat') speak(lastSaid, null, true); if(r.cmd==='home') go('home'); if(r.cmd==='back') back(); return; }
+  const unresolved = r.topic==='unknown' || (r.topic==='age' && !MODES[S.mode].a[r.key]);
+  log('query', {source, topic:r.topic, text:mask(text), resolved:!unresolved});
+  if(r.topic==='text'){ zoom(r.dir); toast(r.dir>0?'Сделал текст крупнее':'Сделал текст меньше'); return; }
+  if(r.topic==='read'){ readScreen(); return; }
+  S.chat.push({me:true, t:text});
+  const m = MODES[S.mode], senior = S.mode==='60';
+  let a, acts=[];
+  const ageKey = {history:'history', savings:'savings'}[r.topic] || (r.topic==='age' && r.key);
+  if(!senior && ageKey && m.a[ageKey]) a = m.a[ageKey];
+  else switch(r.topic){
+    case 'zhkh': a='Оплатить свет можно в разделе «Платежи». Покажу по шагам, нажимать будете вы.'; acts=[['Показать на экране','guide','light']]; break;
+    case 'phone': a='Телефон оплачивается в разделе «Платежи», пункт «Мобильная связь».'; acts=[['Показать на экране','guide','phone']]; break;
+    case 'transfer': a='Покажу, как перевести деньги дочери. Сумму вы введёте и подтвердите сами.'; acts=[['Показать на экране','guide','transfer']]; break;
+    case 'balance': a='Баланс — на главном экране, в карточке «Пенсионная карта».'; acts=[['Показать на экране','guide','balance']]; break;
+    case 'history': a='Все списания и зачисления — в разделе «История».'; acts=[['Показать на экране','guide','history']]; break;
+    case 'pension': a='Пенсия 24 560 ₽ зачислена. Хотите оплатить свет?'; acts=[['Показать, как оплатить свет','guide','light']]; break;
+    case 'word': a=WORDS[r.word]; break;
+    case 'safety': a='Банк никогда не просит назвать код из СМС и перевести деньги на «безопасный счёт». Если вас торопят — положите трубку.'; acts=[['Позвонить дочери','callClose',''],['Связаться с банком','say','Хочу связаться с сотрудником']]; break;
+    case 'close': a='Звонить дочери Ольге?'; acts=[['Позвонить','callClose','']]; break;
+    case 'human': a='Передам ваш вопрос сотруднику банка, чтобы не пришлось повторять. (В прототипе звонка нет.)'; acts=[['Передать вопрос','handoff','']]; break;
+    case 'card': a='Это срочно. Соединю с сотрудником банка, а близкому могу позвонить.'; acts=[['Связаться с сотрудником','handoff',''],['Позвонить дочери','callClose','']]; break;
+    case 'savings': a='Накопить можно на накопительном счёте: деньги остаются доступны. Ставка может меняться. Больше предлагать не буду, пока сами не спросите.'; break;
+    default: a='Пока не понял вопрос. Скажите иначе или я передам его сотруднику банка.'; acts=[['Передать сотруднику','handoff','']];
+  }
+  S.chat.push({t:a, acts}); lastSaid = a;
+  S.stack = []; S.screen='chat'; S.ctx='chat'; render();
+  const els = document.querySelectorAll('.msg:not(.me)'); speak(a, els[els.length-1]);
+}
+
+/* ---------- проводник ---------- */
+const GUIDES = {
+  light:{name:'Оплатить свет', steps:[
+    ['home','#t-pay','Нажмите «Платежи». Я обвёл кнопку красной рамкой.'],
+    ['payments','#c-zhkh','Теперь нажмите «ЖКХ: свет и вода».'],
+    ['zhkh','#s-light','Выберите «Электричество».'],
+    ['light','#doPay','Проверьте сумму и нажмите «Оплатить».'],
+    ['confirm','#doConfirm','Всё верно? Тогда нажмите «Подтверждаю».']]},
+  phone:{name:'Оплатить телефон', steps:[
+    ['home','#t-pay','Нажмите «Платежи».'], ['payments','#c-phone','Нажмите «Мобильная связь».'],
+    ['phonepay','#doPay','Проверьте номер и сумму. Нажмите «Оплатить».'], ['confirm','#doConfirm','Нажмите «Подтверждаю».']]},
+  transfer:{name:'Перевести дочери', steps:[
+    ['home','#t-tr','Нажмите «Переводы».'], ['transfers','#r-daughter','Выберите «Дочь Ольга».'],
+    ['transfer','#sum','Нажмите на поле и введите сумму.','input'], ['transfer','#doSend','Нажмите «Перевести».'], ['confirm','#doConfirm','Проверьте получателя и сумму. Нажмите «Подтверждаю».']]},
+  balance:{name:'Посмотреть баланс', steps:[['home','#cardBal','Вот ваши деньги на карте. Нажмите на карточку, если всё понятно.']]},
+  history:{name:'Посмотреть операции', steps:[['home','#tab-history','Нажмите «История» внизу экрана.'],['history','#o1','Нажмите на строку — я прочитаю и объясню.']]}
+};
+function startGuide(id, voice){
+  endGuide(); closeSheet();
+  S.guide = {id, i:0, wrong:0, t:Date.now(), voice:!!voice};
+  if(S.mode!=='60') setMode('60', true);
+  log('guide_start', {guide:GUIDES[id].name, how:voice?'голосом':'текстом'});
+  S.stack=[]; S.screen='home'; S.ctx='guide'; render();
+}
+function endGuide(reason){
+  if(!S.guide) return;
+  if(reason) log('guide_stop', {guide:GUIDES[S.guide.id].name, step:S.guide.i+1, reason});
+  S.guide=null; clearGuide();
+}
+const scale = () => ($('#screen').getBoundingClientRect().width / $('#screen').offsetWidth) || 1;
+function fit(){
+  const st=document.querySelector('.stage');
+  $('#phone').style.setProperty('--k', Math.max(.35, Math.min(1.1, (st.clientHeight-12)/848, (st.clientWidth-18)/394)));
+}
+function clearGuide(){ $('#layer').querySelectorAll('.shade,.ring,.bubble').forEach(e=>e.remove()); }
+function guideAdvance(drawNow){
+  const g=S.guide, steps=GUIDES[g.id].steps; g.i++;
+  if(g.i>=steps.length){
+    log('guide_done', {guide:GUIDES[g.id].name, wrong:g.wrong, sec:Math.round((Date.now()-g.t)/1000)});
+    S.guide=null; clearGuide(); toast('Получилось! Вы всё сделали сами.');
+  } else if(drawNow) drawGuide(true);       /* при смене экрана шаг нарисует render() */
+}
+function drawGuide(announce){
+  clearGuide(); const g=S.guide; if(!g || $('#layer .sheetbg, #layer .call')) return;
+  const [scr, sel, text] = GUIDES[g.id].steps[g.i];
+  if(S.screen!==scr) return;
+  const el = $('#screen '+sel); if(!el) return;
+  const view = $('#view');
+  if(view.contains(el)){ const a=el.getBoundingClientRect(), v=view.getBoundingClientRect(); view.scrollTop += ((a.top - v.top) - Math.max(8,(v.height-a.height)/3))/scale(); }
+  const k = scale(), sr = $('#screen').getBoundingClientRect(), r = el.getBoundingClientRect(), p=6;
+  const s = {width:sr.width/k, height:sr.height/k};
+  const x=(r.left-sr.left)/k-p, y=(r.top-sr.top)/k-p, w=r.width/k+2*p, h=r.height/k+2*p;
+  const add=(cls,css)=>{const d=document.createElement('div'); d.className=cls; d.style.cssText=css; $('#layer').appendChild(d); return d;};
+  [[0,0,s.width,y],[0,y+h,s.width,s.height-y-h],[0,y,x,h],[x+w,y,s.width-x-w,h]].forEach(([l,t,W,H])=>{
+    add('shade',`left:${l}px;top:${t}px;width:${Math.max(0,W)}px;height:${Math.max(0,H)}px`).onclick=()=>{ g.wrong++; if(S.test) S.test.wrong++; toast('Нажмите на кнопку в красной рамке'); };
+  });
+  add('ring',`left:${x}px;top:${y}px;width:${w}px;height:${h}px`);
+  const below = s.height-(y+h), pos = below > y ? `top:${y+h+14}px;max-height:${below-24}px` : `bottom:${s.height-y+14}px;max-height:${y-24}px`;
+  const b = add('bubble', pos);
+  b.innerHTML = `<div class="who">${wave()} Шаг ${g.i+1} из ${GUIDES[g.id].steps.length}</div><div class="txt">${words(text)}</div>
+    <div class="acts"><button class="say" data-act="repeatStep">🔊 Прослушать</button><button data-act="stopGuide">Стоп</button></div>`;
+  lastSaid = text;
+  if(announce) speak(text, b.querySelector('.txt'), !!g.voice);
+}
+
+/* ---------- экраны ---------- */
+const wave = () => '<span class="wave" aria-hidden="true"><s></s><s></s><s></s><s></s><s></s></span>';
+const row = (id, title, right, act, arg, cls='') => `<button class="row ${cls}" id="${id}" data-act="${act}" data-arg="${arg||''}"><span>${title}</span><span>${right||'›'}</span></button>`;
+const TITLES = {home:'Главная',payments:'Платежи',zhkh:'ЖКХ',light:'Электричество',phonepay:'Мобильная связь',confirm:'Проверьте',success:'Готово',card:'Моя карта',topup:'Пополнить',savings:'Копилка',news:'События',trusted:'Близкие',bill:'Платёж',transfers:'Переводы',transfer:'Перевод',history:'История',chat:'Ассистент',settings:'Настройки',onboarding:'Подключение',memo:'Памятка'};
+let pending = {t:'Электричество', s:'1 240 ₽'};
+const ONB = [
+  ['Повод', '<p>Перевод пенсии в банк или новая карта. Настройку делает сотрудник в отделении или курьер с картой.</p><div class="card red" style="margin-top:10px"><b>Никогда по звонку.</b> Сотрудники банка не звонят, чтобы что-то установить или настроить.</div>'],
+  ['Согласия', null],
+  ['Настройка', '<p>Выберите, какой текст удобно читать:</p><button class="sec" data-act="zoom" data-arg="1">Крупнее</button><button class="sec" data-act="zoom" data-arg="-1">Мельче</button><button class="sec" data-act="testVoice">Проверить голос</button>'],
+  ['Близкий', '<p>По желанию клиента — доверенное лицо («вторая рука»).</p>'+'<div class="card" style="margin-top:10px"><b>Дочь Ольга</b><div class="mut">+7 900 ••• •• 42 · вымышленный номер</div></div>'],
+  ['Памятка', '<p>Клиент получает лист А4 с крупными буквами.</p><button class="sec" data-act="go" data-arg="memo">Открыть памятку</button>']
+];
+const MEMO = `<ol><li>Откройте приложение банка.</li><li>Нажмите большую красную кнопку внизу.</li><li>Скажите, что хотите сделать. Например: «Как оплатить свет?»</li><li>Ассистент покажет, куда нажать. Нажимайте сами.</li><li>Если текст мелкий, скажите «Увеличь» или «Прочитай».</li></ol>
+<div class="imp"><b>ВАЖНО.</b> Банк и ассистент никогда не просят назвать код из СМС. Сотрудники банка не звонят, чтобы что-то установить. Если вас торопят по телефону — положите трубку.</div><p>Близкий человек: ______________<br>Телефон: ______________</p>`;
+const consent = (key,label) => `<label class="sw"><input type="checkbox" data-set="${key}" ${S[key]?'checked':''}><span>${label}</span></label>`;
+const VIEWS = {
+  home(){
+    const m=MODES[S.mode], senior=S.mode==='60';
+    const money = S.hideSum?'••••• ₽':senior?rub(S.balance):{'6':'430 ₽','14':'1 870 ₽','18':'6 300 ₽','25':'148 200 ₽'}[S.mode];
+    const card = `<div class="balrow"><button class="bank" id="cardBal" data-act="go" data-arg="card"><div class="mut">${senior?'Пенсионная карта':S.mode==='6'?'Детская карта':'Карта'} •• 0000</div><div class="big">${money}</div><div class="mut">Нажмите, чтобы открыть ›</div></button><button class="eye" data-act="bal">${S.hideSum?'Показать':'Скрыть'}</button></div>`;
+    const stories = `<div class="stories">${Object.entries(STORIES).map(([k,s])=>`<button class="story ${S.seen.includes(k)?'seen':''}" data-act="story" data-arg="${k}">${s[0]}</button>`).join('')}</div>`;
+    const promo = `<div class="card red"><b>${m.card[0]}</b><div>${m.card[1]}</div>
+        ${senior?`<div class="pair"><button class="sec" style="color:#111" data-act="guide" data-arg="light">Показать текстом</button><button class="sec" style="color:#111" data-act="guideV" data-arg="light">Показать голосом</button></div>`:`<button class="sec" style="color:#111" data-act="say" data-arg="${m.chips[0]}">Спросить</button>`}</div>`;
+    if(!senior) return card + promo + `<div class="chips">${m.chips.map(c=>`<button class="chip" style="background:#fff" data-act="say" data-arg="${c}">${c}</button>`).join('')}</div>`;
+    return stories + card + `<div class="quick"><button data-act="readHome"><i>▶</i>Прочитать</button><button data-act="callClose"><i>✆</i>Дочери</button><button data-act="howto"><i>?</i>Покажи как</button></div>
+      <div class="grid">
+        <button class="tile" id="t-tr" data-act="go" data-arg="transfers"><i>→</i>Переводы</button>
+        <button class="tile" id="t-pay" data-act="go" data-arg="payments"><i>₽</i>Платежи</button>
+        <button class="tile" data-act="go" data-arg="topup"><i>+</i>Пополнить</button>
+        <button class="tile" data-act="go" data-arg="savings"><i>◎</i>Копилка</button>
+      </div>` + promo
+      + `<div class="card"><b>Близкий человек: дочь Ольга</b><div class="pair"><button class="pri" data-act="callClose">Позвонить</button><button class="sec" data-act="go" data-arg="trusted">Подробнее</button></div></div>`
+      + `<b>Последние операции</b><div style="height:6px"></div>` + OPS.slice(0,3).map(opRow).join('');
+  },
+  card:()=> `<div class="bank"><div class="mut">Пенсионная карта •• 0000</div><div class="big">${S.hideSum?'••••• ₽':rub(S.balance)}</div><div class="mut">${S.blocked?'Карта заблокирована':'Карта работает'}</div></div>`
+    + row('k-req','Реквизиты','','info','req') + row('k-lim','Лимит на снятие',S.limit+' ₽','info','limit')
+    + row('k-ops','Операции по карте','','go','history') + row('k-block',S.blocked?'Разблокировать карту':'Заблокировать карту','','info','block'),
+  topup:()=> `<p class="mut" style="margin-bottom:8px">Откуда пополнить?</p>` + row('u-atm','Наличными в банкомате','','info','atm') + `<div class="card"><b>С карты другого банка</b>${[500,1000,3000].map(v=>`<button class="sec" data-act="toConfirm" data-arg="Пополнение|${rub(v)}|in">Пополнить на ${rub(v)}</button>`).join('')}</div>`,
+  savings:()=> `<div class="card"><b>Копим на подарок внучке</b><div class="big">${rub(S.saved)}</div><div class="progress"><i style="width:${Math.min(100,S.saved/100)}%"></i></div><div class="mut">${S.saved>=10000?'Цель достигнута':'Осталось '+rub(10000-S.saved)}</div></div>`
+    + [100,500,1000].map(v=>`<button class="sec" data-act="toConfirm" data-arg="В копилку|${rub(v)}|save">Отложить ${rub(v)}</button>`).join(''),
+  news:()=> row('n1','Пришла пенсия 24 560 ₽','','go','history') + row('n2','Пора оплатить свет','','guide','light') + row('n3','Новый вход в приложение? Проверьте','','info','login'),
+  trusted:()=> `<div class="card"><b>Дочь Ольга</b><div class="mut">+7 900 ••• •• 42 · вымышленный номер</div><div class="pair"><button class="pri" data-act="callClose">Позвонить</button><button class="sec" data-act="helpMsg">Написать</button></div></div>
+    <div class="card"><b>«Вторая рука»: ${S.second?'подключена':'не подключена'}</b><div class="mut">Близкий подтверждает или отклоняет рискованные операции.</div><button class="sec" data-act="second">${S.second?'Отключить':'Подключить (демо)'}</button></div>`,
+  bill:()=> `<div class="field"><div class="mut">${S.bill[0]}</div><div class="big">${S.bill[1]}</div></div><button class="pri" data-act="toConfirm" data-arg="${S.bill[0]}|${S.bill[1]}">Оплатить</button>`,
+  payments:()=> row('c-zhkh','ЖКХ: свет и вода','', 'go','zhkh') + row('c-phone','Мобильная связь','','go','phonepay') + row('c-net','Интернет','600 ₽','bill','Интернет|600 ₽') + row('c-fine','Штрафы и налоги','500 ₽','bill','Налог на имущество|500 ₽'),
+  zhkh:()=> row('s-light','Электричество','1 240 ₽','go','light') + row('s-water','Вода','2 210 ₽','bill','Вода|2 210 ₽') + row('s-flat','Квартплата','3 100 ₽','bill','Квартплата|3 100 ₽'),
+  light:()=> `<div class="field"><div class="mut">Лицевой счёт (из квитанции)</div><b>00-000-123 (пример)</b></div>
+    <div class="field"><div class="mut">Сумма за ноябрь</div><div class="big">1 240 ₽</div></div>
+    <button class="pri" id="doPay" data-act="toConfirm" data-arg="Электричество|1 240 ₽">Оплатить</button>`,
+  phonepay:()=> `<div class="field"><div class="mut">Ваш номер</div><b>+7 900 ••• •• 05</b></div><div class="field"><div class="mut">Сумма</div><div class="big">450 ₽</div></div>
+    <button class="pri" id="doPay" data-act="toConfirm" data-arg="Мобильная связь|450 ₽">Оплатить</button>`,
+  confirm:()=> `<div class="card"><div class="mut">Проверьте операцию</div><b>${pending.t}</b><div class="big">${pending.s}</div><div class="mut">Комиссия 0 ₽ (пример)</div></div>
+    <button class="pri" id="doConfirm" data-act="confirmPay">Подтверждаю</button><button class="sec" data-act="back">Отмена</button>`,
+  success:()=> `<div class="card" style="text-align:center"><div class="big" style="color:var(--ok)">✓</div><b>${pending.t}: ${pending.s}</b><p>Это демонстрация, деньги никуда не отправлены.</p></div><button class="pri" data-act="go" data-arg="home">На главную</button>`,
+  transfers:()=> row('r-daughter','Дочь Ольга','','pick','Дочь Ольга') + row('r-granddaughter','Внучка Маша','','pick','Внучка Маша') + row('r-new','Новому получателю','','pick','Новый получатель'),
+  transfer:()=> `<div class="field"><div class="mut">Получатель</div><b>${S.transfer.to||'Новый получатель'}</b></div>
+    <div class="field"><label class="mut" for="sum">Сумма, ₽</label><input id="sum" inputmode="numeric" maxlength="7" placeholder="0" value="${S.transfer.sum}"></div>
+    <button class="pri" id="doSend" data-act="send">Перевести</button>`,
+  history:()=> OPS.map(opRow).join('')
+    + `<div class="card dark" id="explain" aria-live="polite">${words('Нажмите на строку — я прочитаю и объясню простыми словами.')}</div>`,
+  chat(){
+    const m=MODES[S.mode];
+    return `<div class="mut" style="margin-bottom:8px">ИИ-ассистент в «Альфа-Интеллекте»</div><div class="msg">${words(m.hello)}</div>` + S.chat.map((c,i) => `<div class="msg ${c.me?'me':''}">${c.me?c.t.replace(/</g,'&lt;'):words(c.t)}${c.me?'':'<div class="acts"><button class="say" data-act="listenMsg" data-arg="'+i+'">🔊 Прослушать</button>'+(c.acts||[]).map(a=>a[1]==='guide'?`<button data-act="guide" data-arg="${a[2]}">${a[0].replace('Показать на экране','Показать текстом')}</button><button data-act="guideV" data-arg="${a[2]}">Показать голосом</button>`:`<button data-act="${a[1]}" data-arg="${a[2]}">${a[0]}</button>`).join('')+'</div>'}</div>`).join('')
+      + `<div class="chips">${m.chips.map(c=>`<button class="chip" style="background:#fff" data-act="say" data-arg="${c}">${c}</button>`).join('')}</div>`
+      + `<div class="mut" style="margin-top:10px">${S.collect?'Темы вопросов сохраняются, чтобы улучшать помощника. Цифры скрываются.':'Сбор тем вопросов выключен.'}</div>`;
+  },
+  settings:()=> `<div class="card"><b>Размер текста: ${Math.round(ZOOMS[S.zoom]*100)}%</b><button class="sec" data-act="zoom" data-arg="1">Крупнее</button><button class="sec" data-act="zoom" data-arg="-1">Мельче</button></div>
+    ${consent('voice','Озвучивать подсказки сами, без кнопки «Прослушать» (по умолчанию выключено)')}${consent('sayMoney','Произносить суммы вслух без моей просьбы')}${consent('hideSum','Скрывать баланс на главной')}${consent('collect','Разрешаю сохранять темы моих вопросов')}
+    <button class="sec" data-act="clearLog">Удалить сохранённые вопросы</button><button class="sec" data-act="go" data-arg="memo">Памятка</button><button class="sec" data-act="go" data-arg="trusted">Близкие и «вторая рука»</button><button class="sec" data-act="go" data-arg="onboarding">Подключение помощника</button>`,
+  onboarding(){
+    const i=S.onb, [t,html]=ONB[i];
+    const body = html || `<p>Каждое согласие отдельное, любое можно отключить.</p><div style="margin-top:10px">${consent('collect','Сохранять темы моих вопросов')}${consent('voice','Озвучивать подсказки сами (без кнопки «Прослушать»)')}</div><div class="mut">Согласие на использование возраста для режима — формулировку определяет банк (152-ФЗ).</div>`;
+    return `<div class="steps">${ONB.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div><div class="card"><b>${i+1}. ${t}</b>${body}</div>
+      <button class="pri" data-act="onbNext">${i<ONB.length-1?'Дальше':'Готово'}</button>`;
+  },
+  memo:()=> `<div class="card"><b style="color:var(--red)">ВАШ ПОМОЩНИК</b>${MEMO.replace(/<ol>/,'<ol style="padding-left:20px">').replace('class="imp"','style="border:2px solid var(--red);border-radius:10px;padding:8px;margin:8px 0"')}</div><button class="pri" data-act="print">Распечатать на А4</button>`
+};
+
+const rub = n => Number(n).toLocaleString('ru-RU').replace(/\u00a0/g,' ')+' ₽';
+const opRow = o => row(o.id,o.t,`<span class="${o.plus?'plus':''}">${o.s}</span>`,'readOp',o.id);
+const STORIES = {
+  light:['Как оплатить свет','Свет за 5 шагов','Я обведу нужную кнопку, а нажимать будете вы.','guide'],
+  text:['Крупный текст','Видно без очков','Нажмите A+ вверху экрана или скажите «Увеличь».','zoom'],
+  voice:['Спросить голосом','Красная кнопка внизу','Нажмите её и скажите, что нужно сделать.','listen'],
+  safe:['Если звонят','Банк не просит код','Не называйте код из СМС. Положите трубку и позвоните близкому.','call']
+};
+function story(k){
+  stopSpeak(); $('#screen').querySelectorAll('.toast').forEach(e=>e.remove()); const s=STORIES[k]; if(!S.seen.includes(k)) S.seen.push(k);
+  const btn={guide:'Показать',zoom:'Сделать крупнее',listen:'Попробовать',call:'Позвонить дочери'}[s[3]];
+  $('#layer').innerHTML=`<div class="storyview"><div><h2>${s[1]}</h2><p id="stx">${words(s[2])}</p></div><div><button class="pri" style="background:#fff;color:var(--red)" data-act="readStory">🔊 Прослушать</button><button class="sec" style="color:#111" data-act="storyDo" data-arg="${k}">${btn}</button><button class="sec" style="background:transparent;color:#fff" data-act="storyClose">Закрыть</button></div></div>`;
+  lastSaid=s[2]; speak(s[2], $('#stx'));
+}
+const INFO = {
+  req:()=>['Реквизиты (вымышленные)','Счёт 0000 0000 0000 0000. Получатель: Валентина Ивановна.',''],
+  limit:()=>['Лимит на снятие наличных','Сколько можно снять за день?',['10 000','30 000','100 000'].map(v=>`<button class="sec" data-act="limit" data-arg="${v}">${v} ₽</button>`).join('')],
+  block:()=>[S.blocked?'Разблокировать карту?':'Заблокировать карту?',S.blocked?'Картой снова можно будет платить.':'Платить картой будет нельзя, пока не разблокируете.','<button class="pri" data-act="block">Да</button>'],
+  atm:()=>['Пополнить в банкомате','Вставьте карту, выберите «Внести наличные», положите купюры и проверьте сумму на экране.',''],
+  login:()=>['Это были вы?','Вход с вашего телефона сегодня в 9:41.','<button class="pri" data-act="closeSheet">Да, это я</button><button class="sec" data-act="handoff">Нет, позвать сотрудника</button>']
+};
+function info(k){
+  const [h,t,extra]=INFO[k]();
+  sheet(`<h3>${h}</h3><div id="itx">${words(t)}</div>${extra}<button class="sec" data-act="readSheet">Прочитать вслух</button><button class="link" data-act="closeSheet">Закрыть</button>`);
+  lastSaid=t;
+}
+function opSheet(id){
+  const o=OPS.find(x=>x.id===id);
+  sheet(`<h3>${o.t}: <span class="${o.plus?'plus':''}">${o.s}</span></h3><div id="explain">${words(o.say)}</div>
+    <button class="pri" data-act="readOp" data-arg="${id}">Прочитать вслух</button>${o.plus?'':'<button class="sec" data-act="handoff">Не помню такую покупку</button>'}<button class="link" data-act="closeSheet">Закрыть</button>`);
+}
+function render(){
+  clearGuide();
+  const z=ZOOMS[S.zoom]; $('#screen').style.setProperty('--z', z);
+  const tab = S.screen;
+  $('#top').innerHTML = `${tab!=='home'?'<button class="back" data-act="back" aria-label="Назад">‹</button>':'<button class="ico" data-act="go" data-arg="settings" aria-label="Профиль и настройки">ВИ</button>'}<h3>${TITLES[tab]}</h3>${tab==='home'?`<button class="ico ${S.unread?'dot':''}" data-act="go" data-arg="news" aria-label="События">🔔</button>`:''}
+    <button class="zoom" data-act="zoom" data-arg="-1" aria-label="Уменьшить текст">A−</button><button class="zoom" data-act="zoom" data-arg="1" aria-label="Увеличить текст">A+</button>`;
+  const v=$('#view'); v.innerHTML = VIEWS[tab]();
+  const tb=([id,i,n])=>`<button id="tab-${id}" class="${tab===id?'on':''}" data-act="go" data-arg="${id}"><b>${i}</b>${n}</button>`;
+  $('#tabs').innerHTML = [['home','⌂','Главный'],['payments','₽','Платежи']].map(tb).join('') + `<button class="mic" data-act="listen" aria-label="Спросить голосом"><b>${wave()}</b>Спросить</button>` + [['history','≡','История'],['chat','✦','Чат']].map(tb).join('');
+  $('#dock').innerHTML = tab==='chat'
+    ? `<form class="composer" id="form"><input id="q" placeholder="Напишите вопрос" autocomplete="off" aria-label="Ваш вопрос"><button type="button" data-act="listen" aria-label="Спросить голосом">${wave()}</button><button type="submit" aria-label="Отправить">↑</button></form>`
+    : '';
+  v.style.paddingBottom = tab==='chat' ? '8px' : '24px';
+  $('#tabs').classList.toggle('flat', tab==='chat');
+  if(tab==='news') S.unread=false;
+  v.scrollTop = tab==='chat' ? v.scrollHeight : 0;
+  renderRight(); renderLeft();
+  if(S.guide) requestAnimationFrame(()=>drawGuide(true));
+}
+function go(screen){
+  stopSpeak();
+  if(screen!==S.screen) S.stack.push(S.screen);
+  S.screen=screen; S.ctx = S.guide?'guide':screen; render();
+}
+function back(){ stopSpeak(); S.screen = S.stack.pop() || 'home'; S.ctx=S.screen; render(); }
+function zoom(d){
+  S.zoom = Math.max(0, Math.min(ZOOMS.length-1, S.zoom + Number(d)));
+  log('zoom', {value:Math.round(ZOOMS[S.zoom]*100)});
+  const y=$('#view').scrollTop, g=S.guide; $('#screen').style.setProperty('--z', ZOOMS[S.zoom]);
+  if(S.screen==='settings'||S.screen==='onboarding') render(); else { $('#view').scrollTop=y; if(g) drawGuide(false); }
+}
+function setMode(m, quiet){
+  S.mode=m; S.chat=[]; S.zoom = m==='60'?1:0;
+  if(!quiet){ endGuide('смена режима'); stopSpeak(); closeSheet(); S.stack=[]; S.screen='home'; S.ctx='modes'; render(); }
+}
+function sheet(html, cls=''){ closeSheet(); clearGuide(); $('#screen').querySelectorAll('.toast').forEach(e=>e.remove()); const d=document.createElement('div'); d.className='sheetbg '+cls; d.innerHTML=`<div class="sheet" role="dialog">${html}</div>`; $('#layer').appendChild(d); }
+function closeSheet(){
+  if(rec){ const r=rec; rec=null; try{r.abort();}catch(e){} }
+  $('#layer').querySelectorAll('.sheetbg').forEach(e=>e.remove());
+}
+let toastT;
+function toast(t){ $('#screen').querySelectorAll('.toast').forEach(e=>e.remove()); const d=document.createElement('div'); d.className='toast'; d.setAttribute('role','status'); d.textContent=t; $('#screen').appendChild(d); clearTimeout(toastT); toastT=setTimeout(()=>d.remove(), 2800); }
+function readScreen(){
+  if(S.screen!=='history'){ const t=[...$('#view').querySelectorAll('.msg:not(.me), .card, .field, .row')].slice(-4).map(e=>e.innerText.replace(/\n+/g,'. ')).join('. '); lastSaid=t||TITLES[S.screen]; speak(lastSaid,null,true); toast('Читаю вслух…'); return; }
+  let i=0; const next=()=>{ if(i<OPS.length) readOp(OPS[i++].id, next); }; next();
+}
+function readOp(id, done){
+  const o=OPS.find(x=>x.id===id), box=$('#explain'); if(!o||!box) return;
+  box.innerHTML = words(o.say); lastSaid=o.say;
+  speak(o.say, box, true, done);
+  const r=$('#view #'+id); if(!r) return; r.classList.add('reading'); const v=$('#view'), a=r.getBoundingClientRect(), b=v.getBoundingClientRect(); if(a.top<b.top||a.bottom>b.bottom) v.scrollTop+=(a.top-b.top)/scale()-8;
+}
+function warning(){
+  const sum=Number(S.transfer.sum).toLocaleString('ru-RU');
+  const text=`Вы переводите ${sum} ₽ человеку, которому раньше не переводили. Если вас торопят или просят никому не говорить — это похоже на обман.`;
+  sheet(`<div class="who" style="color:var(--red);font-weight:800">${wave()} ИИ-ассистент</div><h3>Подождите. Давайте проверим</h3><div id="wt">${words(text)}</div>
+    <button class="pri" data-act="readWarn">🔊 Прослушать</button><button class="sec" data-act="warn" data-arg="call">Позвонить дочери</button><button class="sec" data-act="warn" data-arg="cancel">Отменить перевод</button><button class="link" data-act="warn" data-arg="go">Всё в порядке, продолжить</button>`);
+  lastSaid=text; speak(text, $('#wt'));
+  S.ctx='warning'; renderRight();
+}
+function callScreen(){
+  closeSheet(); stopSpeak(); clearGuide();
+  $('#layer').innerHTML=`<div class="call"><div><div class="mut" style="color:#bbb">Вызов (имитация)</div><h2>Дочь Ольга</h2></div><div style="font-size:60px">👩</div><button class="pri" data-act="hang">Завершить</button></div>`;
+}
+function incoming(){
+  endGuide('входящий звонок'); closeSheet(); stopSpeak();
+  const t='Звонят «из банка»? Банк не просит код из СМС и перевод на «безопасный счёт». Лучше положите трубку.';
+  $('#layer').innerHTML=`<div class="call"><div class="note"><b style="color:var(--red)">ИИ-ассистент</b><div id="ct">${words(t)}</div></div>
+    <div><div style="color:#bbb">Входящий вызов (имитация)</div><h2>+7 900 ••• •• 17</h2><div>«Служба безопасности банка»</div></div>
+    <div><button class="sec" style="color:#111" data-act="readCall">🔊 Прослушать</button><button class="pri" data-act="hang">Отклонить</button><button class="sec" style="color:#111" data-act="hang">Ответить</button></div></div>`;
+  lastSaid=t; S.ctx='incoming'; renderRight();
+}
+
+/* ---------- режим теста с участниками 60+ ---------- */
+const TASKS = {light:'Оплатите свет', warn:'Вам пришло предупреждение. Что сделаете?'};
+function startTest(task){
+  const n = Number(($('#pnum')||{}).value) || 1;
+  endGuide(); closeSheet(); $('#layer').innerHTML=''; stopSpeak(); document.body.classList.remove('open-left');
+  setMode('60', true); S.stack=[]; S.screen='home';
+  S.test={task, n, t:Date.now(), wrong:0, helped:false}; S.ctx='test';
+  if(task==='warn'){ S.screen='transfer'; S.transfer={to:'Новый получатель', sum:'150000'}; render(); warning(); S.ctx='test'; renderRight(); }
+  else render();
+  toast(`Участник ${n}. Задание: ${TASKS[task]}`);
+}
+function finishTest(result){
+  if(!S.test) return; const t=S.test; S.test=null;
+  const success = result==='done' ? !t.helped : (result==='call'||result==='cancel') && !t.helped;
+  RES.push({n:t.n, task:TASKS[t.task], result:{done:'выполнил',call:'позвонил близкому',cancel:'отменил',go:'продолжил перевод',fail:'не справился'}[result], success, helped:t.helped, wrong:t.wrong, sec:Math.round((Date.now()-t.t)/1000)});
+  save(); renderLeft(); S.rtab='test'; renderRight(); toast('Результат теста записан');
+}
+
+/* ---------- боковые панели ---------- */
+function renderLeft(){
+  const el=$('#left'), y=el.scrollTop, n=($('#pnum')||{}).value||1;
+  el.innerHTML = `<button class="chip" data-act="drawer" data-arg="left" style="float:right" aria-label="Закрыть панель" id="closeL">✕</button>
+  <h1>ИИ-ассистент, который подстраивается под возраст</h1><div class="tag">Прототип для защиты и тестов</div>
+  <h2>Возрастной режим</h2><div class="chips">${Object.entries(MODES).map(([k,m])=>`<button class="chip ${S.mode===k?'on':''}" data-act="mode" data-arg="${k}">${m.name}</button>`).join('')}</div>
+  <h2>Основные сценарии 60+</h2>
+  <button class="btn" data-act="demo" data-arg="light">1. Проводник: оплатить свет<small>подсветка кнопок и подсказки</small></button>
+  <button class="btn" data-act="demo" data-arg="voice">2. Спросить голосом<small>или фразой из списка</small></button>
+  <button class="btn" data-act="demo" data-arg="read">3. Крупный текст и чтение<small>слова подсвечиваются</small></button>
+  <button class="btn" data-act="demo" data-arg="chat">4. Чат и сбор тем<small>см. вкладку «Аналитика»</small></button>
+  <button class="btn" data-act="demo" data-arg="onb">5. Подключение в отделении<small>согласия, близкий, памятка</small></button>
+  <h2>Защита (дополнительно)</h2>
+  <button class="btn" data-act="demo" data-arg="warn">Перевод новому получателю</button>
+  <button class="btn" data-act="demo" data-arg="call">Звонок «из банка»<small>концепт, на iPhone ограничен</small></button>
+  <h2>Тест с участником 60+</h2>
+  <label>Участник № <input id="pnum" type="number" min="1" max="20" value="${n}" style="width:60px;padding:4px;border:1px solid var(--line);border-radius:8px"></label>
+  <div style="margin-top:8px">${S.test?`<div class="tag">Идёт тест: участник ${S.test.n}</div>
+     <button class="btn" data-act="helped">${S.test.helped?'✓ Отмечено: помогали':'Отметить: пришлось помочь'}</button><button class="btn" data-act="endTest">Не справился — завершить</button>`
+   :`<button class="btn" data-act="test" data-arg="light">Задание: оплатите свет</button><button class="btn" data-act="test" data-arg="warn">Задание: предупреждение</button>`}</div>`;
+  el.scrollTop=y;
+}
+const IMPL = {
+  home:['Главный экран 60+','Крупные кнопки, большая кнопка голоса, повод от пенсии.','Режим включается по возрасту из профиля клиента и согласия; его можно отключить. Повод — событие «зачисление пенсии» из процессинга + push.','Нужна интеграция с профилем и событиями. Правовое основание использования возраста — вопрос к банку.'],
+  guide:['Проводник поверх экрана','Затемнение, рамка вокруг кнопки, текст. Человек сам выбирает «Показать текстом» или «Показать голосом»; в тексте есть красная кнопка «Прослушать». Нажимает человек.','Каждой кнопке дают постоянный ID. Сценарий — список шагов «экран → ID → фраза», хранится на сервере. Оверлей рисует само приложение.','Работает только внутри приложения банка. Сценарии надо обновлять вместе с дизайном и покрыть автотестами.'],
+  chat:['Чат и сбор тем','Тема определяется по ключевым словам, цифры маскируются.','Классификатор намерений на языковой модели в контуре банка, база ответов с проверенными текстами. В аналитику идут тема, исход, режим, а не переписка.','Свободная генерация ответов про деньги рискованна: нужны ограничения, проверка и передача человеку.'],
+  history:['Чтение и объяснение операций','Озвучивает операцию, подсвечивает строку и слова.','Категория и получатель из истории операций превращаются в простую фразу по шаблону. Озвучка — синтез речи; масштаб — настройки шрифта iOS и Android.','Назначения платежей бывают непонятными: нужен словарь и фраза «не знаю, что это».'],
+  settings:['Настройки и согласия','Размер текста, голос, суммы вслух, сбор тем, удаление.','Согласия фиксируются с датой и версией текста; отзыв так же прост, как выдача.','Формулировки согласуют юристы (152-ФЗ).'],
+  payments:['Платежи','Демо-экраны: здесь нет настоящих платежей.','Ассистент не получает права проводить операции: только подсветка и подсказки.','Каждый вид платежа требует своего сценария. Начать с 5–10 частых по данным обращений.'],
+  warning:['Предупреждение перед переводом','Правило: новый получатель и сумма от 10 000 ₽.','Решение принимает антифрод банка; ассистент только объясняет его простыми словами и предлагает связаться с близким.','Порог в прототипе условный. Операцию блокирует или пропускает не ассистент.'],
+  incoming:['Подсказка при звонке','Имитация экрана звонка.','Android: определение вызова через системные службы фильтрации и подсказка-уведомление — после проверки разрешений. iOS: своё окно поверх обычного звонка приложению недоступно, максимум — подпись номера через расширение CallKit; замена — памятка, напоминание в приложении, проверка звонящего.','Самая рискованная функция. Не обещать в MVP.'],
+  onboarding:['Подключение за один визит','Пять шагов: повод, согласия, настройка, близкий, памятка.','Сценарий для сотрудника отделения и курьера; «вторая рука» — через существующий сервис.','Нужны регламент и обучение сотрудников.'],
+  memo:['Памятка','Печатается на листе А4.','Формируется после подключения, с именем близкого по желанию клиента.','Дублировать в приложении.'],
+  modes:['Режимы по возрастам','Меняются приветствие, подсказки, карточка и ответы.','Один ассистент, разные настройки: тон, набор сценариев, ограничения на продукты.','Кроме 60+, это наброски: их проверяем после теста.'],
+  test:['Режим теста','Считает время, лишние нажатия, помощь и исход.','Это инструмент команды, в приложение банка он не идёт.','Порог из плана: 6 из 8 справились сами.']
+};
+IMPL.card=['Моя карта','Реквизиты, лимит, блокировка — всё вымышленное.','Те же функции уже есть в банковских приложениях; в режиме 60+ они крупнее и с объяснением.','Блокировку и лимиты выполняет банк после подтверждения клиента.'];
+IMPL.topup=IMPL.savings=IMPL.bill=IMPL.news=IMPL.trusted=IMPL.card;
+IMPL.zhkh=IMPL.light=IMPL.confirm=IMPL.success=IMPL.phonepay=IMPL.transfers=IMPL.transfer=IMPL.payments;
+function renderRight(){
+  const el=$('#right'), y=el.scrollTop;
+  let h=`<div class="rtabs">${[['impl','Как реализовать'],['stat','Аналитика'],['test','Тесты']].map(([k,n])=>`<button class="chip ${S.rtab===k?'on':''}" data-act="rtab" data-arg="${k}">${n}</button>`).join('')}<button class="chip" data-act="drawer" data-arg="right" aria-label="Закрыть панель">✕</button></div>`;
+  if(S.rtab==='impl'){
+    const d=IMPL[S.ctx]||IMPL.home;
+    h+=`<dl class="impl"><h3>${d[0]}</h3><dt>Сейчас в прототипе</dt><dd>${d[1]}</dd><dt>В настоящем приложении</dt><dd>${d[2]}</dd><dt>Ограничения</dt><dd>${d[3]}</dd></dl>`;
+  } else if(S.rtab==='stat'){
+    const q=LOG.filter(e=>e.type==='query'), st=LOG.filter(e=>e.type==='guide_start').length, dn=LOG.filter(e=>e.type==='guide_done').length;
+    const cnt={}; q.forEach(e=>cnt[e.topic]=(cnt[e.topic]||0)+1);
+    const max=Math.max(1,...Object.values(cnt));
+    h+=`<div class="tag" style="margin:0 0 10px">${LOG.some(e=>e.sample)?'Есть вымышленные примеры — не результаты исследования':'Только действия в этом браузере'}</div>
+    <div class="kpis"><div class="kpi"><b>${q.length}</b>вопросов</div><div class="kpi"><b>${q.filter(e=>e.source==='voice').length}</b>из них голосом</div>
+    <div class="kpi"><b>${st?dn+' из '+st:'—'}</b>сценариев проводника пройдено до конца</div><div class="kpi"><b>${q.filter(e=>!e.resolved).length}</b>не распознано</div>
+    <div class="kpi"><b>${LOG.filter(e=>e.type==='warn'&&e.outcome!=='go').length}</b>переводов остановлено после предупреждения</div><div class="kpi"><b>${LOG.filter(e=>e.type==='handoff').length}</b>передано сотруднику</div></div>
+    <h2>С чем обращаются</h2>${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar"><div><span>${TOPICS[k]||k}</span><b>${v}</b></div><i style="width:${v/max*100}%"></i></div>`).join('')||'<p class="mut">Пока пусто. Задайте вопрос в чате.</p>'}
+    <h2>Последние вопросы</h2><table><tr><th>Вопрос</th><th>Тема</th><th>Как</th></tr>${q.slice(-8).reverse().map(e=>`<tr><td>${e.text.replace(/</g,'&lt;')}</td><td>${TOPICS[e.topic]}</td><td>${{voice:'голос',text:'текст',button:'кнопка'}[e.source]}</td></tr>`).join('')}</table>
+    <h2>Данные</h2><button class="btn" data-act="export" data-arg="log">Скачать CSV</button><button class="btn" data-act="sample">Добавить вымышленный пример<small>чтобы показать, как выглядит отчёт</small></button><button class="btn" data-act="clearLog">Очистить</button>`;
+  } else {
+    const light=RES.filter(r=>r.task===TASKS.light);
+    h+=`<div class="kpis"><div class="kpi"><b>${light.filter(r=>r.success).length} из ${light.length}</b>попыток «оплатите свет» — сами</div><div class="kpi"><b>${RES.filter(r=>r.task===TASKS.warn&&r.success).length} из ${RES.filter(r=>r.task===TASKS.warn).length}</b>остановились на предупреждении сами</div></div>
+    <h2>Попытки</h2>${RES.length?`<table><tr><th>№</th><th>Задание</th><th>Исход</th><th>Сек.</th><th>Мимо</th></tr>${RES.map(r=>`<tr><td>${r.n}</td><td>${r.task}</td><td>${r.result}${r.helped?' (с помощью)':''}</td><td>${r.sec}</td><td>${r.wrong}</td></tr>`).join('')}</table>`:'<p class="mut">Запустите задание в левой панели.</p>'}
+    <h2>Данные</h2><button class="btn" data-act="export" data-arg="tests">Скачать CSV</button><button class="btn" data-act="clearTests">Очистить результаты</button>`;
+  }
+  el.innerHTML=h; el.scrollTop=y;
+}
+function csv(rows, name){
+  if(!rows.length){ toast('Пока нечего скачивать'); return; }
+  const keys=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+  const cell=v=>{ let s=String(v??''); if(/^[=+\-@]/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"'; };
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+[keys.join(';'),...rows.map(r=>keys.map(k=>cell(r[k])).join(';'))].join('\r\n')],{type:'text/csv'}));
+  a.download=name; a.click();
+}
+
+/* ---------- действия ---------- */
+const closeDrawers=()=>document.body.classList.remove('open-left','open-right');
+const A = {
+  go:a=>{ if(a==='onboarding') S.onb=0; go(a); }, back, zoom, listen, closeSheet:()=>{ closeSheet(); if(S.guide) drawGuide(false); },
+  info, story, bill:a=>{ S.bill=a.split('|'); go('bill'); },
+  storyClose:()=>{ stopSpeak(); $('#layer').innerHTML=''; render(); },
+  storyDo:a=>{ stopSpeak(); $('#layer').innerHTML=''; const t=STORIES[a][3]; if(t==='guide') startGuide('light'); else if(t==='zoom'){ zoom(1); render(); } else if(t==='listen') listen(); else A.callClose(); },
+  readStory:()=>speak(lastSaid, $('#stx'), true),
+  readWarn:()=>speak(lastSaid, $('#wt'), true),
+  readCall:()=>speak(lastSaid, $('#ct'), true),
+  readSheet:()=>speak(lastSaid, $('#itx'), true),
+  readHome:()=>{ const t = 'На пенсионной карте '+rub(S.balance)+'. Внизу красная кнопка «Спросить».'; lastSaid=t; speak(t,null,true); toast(t); },
+  howto:()=>sheet(`<h3>Что показать?</h3>${Object.entries(GUIDES).map(([k,g])=>`<div class="mut" style="margin-top:8px">${g.name}</div><div class="pair"><button class="sec" data-act="guide" data-arg="${k}">Текстом</button><button class="sec" data-act="guideV" data-arg="${k}">Голосом</button></div>`).join('')}<button class="link" data-act="closeSheet">Закрыть</button>`),
+  limit:a=>{ S.limit=a; closeSheet(); render(); toast('Лимит изменён: '+a+' ₽ (демо)'); },
+  block:()=>{ S.blocked=!S.blocked; closeSheet(); render(); toast(S.blocked?'Карта заблокирована (демо)':'Карта снова работает'); },
+  second:()=>{ S.second=!S.second; render(); },
+  helpMsg:()=>toast('Ольге отправлено: «Помоги мне, пожалуйста» (имитация)'),
+  say:a=>{ closeSheet(); handle(a,'button'); },
+  guide:a=>startGuide(a,false), guideV:a=>startGuide(a,true), listenMsg:a=>{ const c=S.chat[Number(a)]; const els=document.querySelectorAll('#view .msg'); lastSaid=c.t; speak(c.t, els[Number(a)+1], true); }, stopGuide:()=>{ endGuide('нажал «Стоп»'); stopSpeak(); },
+  repeatStep:()=>speak(lastSaid, $('#layer .bubble .txt'), true),
+  bal:()=>{ if(!S.guide){ S.hideSum=!S.hideSum; render(); } },
+  toConfirm:a=>{ const [t,s,kind]=a.split('|'); pending={t,s,kind}; go('confirm'); },
+  confirmPay:()=>{
+    const t=S.test, sum=Number(pending.s.replace(/\D/g,'')), plus=pending.kind==='in';
+    if(S.blocked && !plus){ toast('Карта заблокирована. Разблокируйте её в разделе «Моя карта».'); return; }
+    if(!plus && sum>S.balance){ toast('На карте не хватает денег'); return; }
+    S.balance += plus?sum:-sum; if(pending.kind==='save') S.saved+=sum;
+    OPS.unshift({id:'n'+Date.now(), t:pending.t, s:(plus?'+':'−')+rub(sum), say:pending.t+': '+rub(sum)+'.', plus});
+    log('payment_demo',{what:pending.t}); go('success'); if(t&&t.task==='light'&&pending.t==='Электричество') finishTest('done'); },
+  pick:a=>{ S.transfer={to:a, sum:''}; go('transfer'); },
+  send:()=>{
+    const sum=Number(S.transfer.sum);
+    if(!sum){ toast('Введите сумму'); return; }
+    if(S.transfer.to==='Новый получатель' && sum>=10000){ log('warn_shown',{}); warning(); return; }
+    pending={t:'Перевод: '+S.transfer.to, s:sum.toLocaleString('ru-RU')+' ₽'}; go('confirm');
+  },
+  warn:a=>{
+    log('warn',{outcome:a}); closeSheet(); stopSpeak();
+    if(a==='call') callScreen();
+    if(a==='cancel'){ go('home'); toast('Перевод отменён. Деньги на месте.'); }
+    if(a==='go'){ pending={t:'Перевод новому получателю', s:Number(S.transfer.sum).toLocaleString('ru-RU')+' ₽'}; go('confirm'); }
+    if(S.test&&S.test.task==='warn') finishTest(a);
+  },
+  callClose:()=>{ log('call_close',{}); callScreen(); },
+  hang:()=>{ stopSpeak(); $('#layer').innerHTML=''; if(S.guide) drawGuide(false); },
+  handoff:()=>{ const last=[...S.chat].reverse().find(c=>c.me); log('handoff',{text:last?mask(last.t):''}); toast('Вопрос передан сотруднику (имитация)'); },
+  readOp:a=>{
+    log('read_op',{what:OPS.find(o=>o.id===a).t});
+    if(S.screen==='history' && !$('#layer .sheetbg')) return readOp(a);
+    if(!$('#layer .sheetbg')) opSheet(a);
+    const o=OPS.find(x=>x.id===a); lastSaid=o.say; speak(o.say, $('#layer #explain'), true);
+  },
+  onbNext:()=>{ if(S.onb<ONB.length-1){ S.onb++; render(); } else { log('onboarding_done',{}); S.stack=[]; go('home'); toast('Помощник подключён'); } },
+  testVoice:()=>speak('Здравствуйте! Я помогу вам в приложении банка.', null, true),
+  print:()=>window.print(),
+  mode:a=>{ closeDrawers(); setMode(a); },
+  demo:a=>{
+    closeDrawers(); endGuide('другой сценарий'); closeSheet(); $('#layer').innerHTML=''; stopSpeak(); S.test=null; setMode('60', true); S.stack=[]; S.rtab='impl';
+    if(a==='light') return startGuide('light');
+    S.screen = {voice:'home', read:'history', chat:'chat', onb:'onboarding', warn:'transfer', call:'home'}[a];
+    S.ctx=S.screen; S.onb=0;
+    if(a==='warn') S.transfer={to:'Новый получатель', sum:'150000'};
+    if(a==='chat') S.rtab = window.innerWidth>1080 ? 'stat' : 'impl';
+    render();
+    if(a==='voice') listen();
+    if(a==='read'){ zoom(1); readOp('o1'); }
+    if(a==='call') incoming();
+    if(a==='warn') toast('Нажмите «Перевести»');
+  },
+  test:startTest, helped:()=>{ if(S.test){ S.test.helped=true; renderLeft(); } }, endTest:()=>finishTest('fail'),
+  rtab:a=>{ S.rtab=a; renderRight(); },
+  drawer:a=>{ const c='open-'+a, on=document.body.classList.contains(c); closeDrawers(); if(!on) document.body.classList.add(c); },
+  export:a=>a==='log'?csv(LOG,'obrashcheniya.csv'):csv(RES,'testy.csv'),
+  sample:()=>{
+    [['как оплатить свет','zhkh','voice'],['где оплатить воду','zhkh','voice'],['не вижу мелкие буквы','text','voice'],['сколько у меня денег','balance','voice'],['что такое комиссия','word','text'],['как перевести внучке','transfer','text'],['пришла ли пенсия','pension','voice'],['почему списали деньги','history','text'],['как поменять пин-код','unknown','text']]
+      .forEach(([text,topic,source])=>LOG.push({ts:new Date().toISOString(),type:'query',mode:'60',topic,text,source,resolved:topic!=='unknown',sample:true}));
+    save(); renderRight();
+  },
+  clearLog:()=>{ LOG=[]; save(); renderRight(); toast('Сохранённые вопросы удалены'); },
+  clearTests:()=>{ RES=[]; save(); renderRight(); }
+};
+document.addEventListener('click', e=>{
+  const b=e.target.closest('[data-act]');
+  const g=S.guide, step=g&&GUIDES[g.id].steps[g.i];
+  const hit = step && step[3]!=='input' && S.screen===step[0] && e.target.closest('#screen '+step[1]);
+  /* во время теста без проводника считаем нажатия мимо пути «оплатить свет» */
+  if(S.test && !g && S.test.task==='light' && b && b.closest('#screen')){
+    const path={home:['t-pay','tab-payments'],payments:['c-zhkh'],zhkh:['s-light'],light:['doPay'],confirm:['doConfirm']}[S.screen]||[];
+    if(!path.includes(b.id) && !['zoom','listen','closeSheet','say','guide','guideV','listenMsg'].includes(b.dataset.act)) S.test.wrong++;
+  }
+  const before = S.screen;
+  if(b) A[b.dataset.act](b.dataset.arg);
+  if(hit && S.guide===g) guideAdvance(S.screen===before);
+});
+document.addEventListener('input', e=>{
+  if(e.target.id==='sum'){
+    e.target.value=e.target.value.replace(/\D/g,''); S.transfer.sum=e.target.value;
+    const g=S.guide, step=g&&GUIDES[g.id].steps[g.i];
+    if(step&&step[3]==='input'){ clearTimeout(g.timer); g.timer=setTimeout(()=>{ if(S.guide===g && S.transfer.sum){ e.target.blur(); guideAdvance(true); } }, 1200); }
+  }
+});
+document.addEventListener('change', e=>{
+  const k=e.target.dataset.set; if(!k) return;
+  S[k]=e.target.checked; if(k==='voice'&&!S.voice) stopSpeak(); renderRight();
+});
+document.addEventListener('submit', e=>{ e.preventDefault(); const v=$('#q').value.trim(); if(v) handle(v,'text'); });
+window.addEventListener('resize', ()=>{ fit(); if(S.guide) drawGuide(false); });
+fit();
+$('#memoPrint').innerHTML='<h1>ВАШ ПОМОЩНИК</h1>'+MEMO;
+render();
+</script>
+</body>
+</html>
